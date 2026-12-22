@@ -169,8 +169,12 @@ export class Keephub implements INodeType {
 				returnData.push(...result);
 			} catch (error) {
 				if (this.continueOnFail()) {
+					const description = (error as NodeOperationError).description;
 					returnData.push({
-						json: { error: error instanceof Error ? error.message : 'Unknown error' },
+						json: {
+							error: error instanceof Error ? error.message : 'Unknown error',
+							...(description ? { description } : {}),
+						},
 						pairedItem: { item: i },
 					});
 					continue;

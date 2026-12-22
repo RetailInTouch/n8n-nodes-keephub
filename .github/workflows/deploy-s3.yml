@@ -32,7 +32,7 @@ jobs:
         run: npm run build
       
       - name: Create tarball
-        run: tar -C dist -czf n8n-custom-node.tar.gz nodes credentials icons
+        run: tar -C dist -czf n8n-custom-node.tar.gz nodes credentials
       
       - name: Upload to S3
         run: |

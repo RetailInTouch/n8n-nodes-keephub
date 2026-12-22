@@ -1,5 +1,5 @@
-import type { INodeExecutionData, IDataObject, IExecuteFunctions } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import type { INodeExecutionData, IDataObject, IExecuteFunctions, JsonObject } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 import { apiRequest, validateMongoId } from '../../utils/helpers';
 
 export const description = {
@@ -22,14 +22,18 @@ export async function execute(
 	index: number,
 ): Promise<INodeExecutionData[]> {
 	const formSubmissionId = this.getNodeParameter('formSubmissionId', index) as string;
-	const newOrgunitIds = this.getNodeParameter('newOrgunitId', index) as string;
+	const newOrgunitIds = this.getNodeParameter('newOrgunitId', index) as
+		| string
+		| string[];
 
 	validateMongoId.call(this, formSubmissionId, 'Form Submission ID', index);
 
-	const orgunitArray = newOrgunitIds
-		.split(',')
-		.map((id: string) => id.trim())
-		.filter((id: string) => id.length > 0);
+	// An expression can also return a list of IDs instead of comma-separated text.
+	const orgunitArray = (
+		Array.isArray(newOrgunitIds) ? newOrgunitIds : String(newOrgunitIds ?? '').split(',')
+	)
+		.map((id) => String(id).trim())
+		.filter((id) => id.length > 0);
 
 	if (orgunitArray.length === 0) {
 		throw new NodeOperationError(this.getNode(), 'At least one Orgunit ID must be provided', {
@@ -50,11 +54,27 @@ export async function execute(
 
 	// Keephub 2.7+ refuses Mongo operators such as $set in PATCH bodies, so the
 	// field is sent as-is. contentRef and values are required by the API's form validation.
-	const patched = (await apiRequest.call(this, 'PATCH', `/formvalues/${formSubmissionId}`, {
-		contentRef,
-		values: formSubmission.values,
-		orgunitsOfCreator: orgunitArray,
-	})) as IDataObject;
+	let patched: IDataObject;
+	try {
+		patched = await apiRequest.call(this, 'PATCH', `/formvalues/${formSubmissionId}`, {
+			contentRef,
+			values: formSubmission.values,
+			orgunitsOfCreator: orgunitArray,
+		});
+	} catch (error) {
+		// Keephub answers a missing permission with a generic 400 that names the field.
+		if ((error as NodeApiError).description?.includes('orgunitsOfCreator may not be patched')) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'This Keephub account is not allowed to change submission orgunits',
+				{
+					description: 'Give the account the formvalues.admin permission in Keephub.',
+					itemIndex: index,
+				},
+			);
+		}
+		throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: index });
+	}
 
 	// Keephub versions before 2.7 answer 200 but silently drop orgunitsOfCreator,
 	// so a successful response alone does not prove the change was saved.
@@ -65,7 +85,7 @@ export async function execute(
 	if (!hasSameIds(saved?.orgunitsOfCreator, orgunitArray)) {
 		throw new NodeOperationError(this.getNode(), 'The submission orgunits were not changed', {
 			description:
-				'Keephub accepted the request but kept the previous orgunits. This operation needs Keephub 2.7 or later and an account with the formvalues.admin or formvalues.system permission.',
+				'Keephub accepted the request but kept the previous orgunits. This operation needs Keephub 2.7 or later.',
 			itemIndex: index,
 		});
 	}

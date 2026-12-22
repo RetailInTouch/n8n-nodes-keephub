@@ -7,6 +7,7 @@
  */
 const assert = require('assert');
 const path = require('path');
+const { NodeApiError } = require('n8n-workflow');
 
 const DIST = path.join(__dirname, '..', 'dist', 'nodes', 'Keephub');
 const helpers = require(path.join(DIST, 'utils', 'helpers.js'));
@@ -28,13 +29,26 @@ const { execute } = require(
 	path.join(DIST, 'actions', 'formSubmission', 'updateSubmissionOrgunits.js'),
 );
 
+const { Keephub } = require(path.join(DIST, 'Keephub.node.js'));
+const node = { name: 'Keephub', type: 'keephub', typeVersion: 1, parameters: {} };
+
+// Same shape as the error n8n's httpRequest helper throws for a 400 response.
+const apiError = (message) =>
+	new NodeApiError(
+		node,
+		Object.assign(new Error('Request failed with status code 400'), {
+			isAxiosError: true,
+			response: { status: 400, data: { message } },
+		}),
+	);
+
 const run = (newOrgunitId, patch) => {
 	calls = [];
 	stored = ['old'];
 	api = patch;
 	const params = { formSubmissionId: ID, newOrgunitId };
 	return execute.call(
-		{ getNodeParameter: (name) => params[name], getNode: () => ({ name: 'Keephub' }) },
+		{ getNodeParameter: (name) => params[name], getNode: () => node },
 		{},
 		0,
 	);
@@ -74,6 +88,45 @@ const cases = {
 			run('new', () => ({})),
 			/were not changed/,
 		);
+	},
+	'accepts a list from an expression': async () => {
+		await run(['root0001', ' root0067 '], save);
+		assert.deepStrictEqual(calls[1].body.orgunitsOfCreator, ['root0001', 'root0067']);
+	},
+	'explains a missing permission': async () => {
+		await assert.rejects(
+			run('new', () => {
+				throw apiError('Field orgunitsOfCreator may not be patched. (preventChanges)');
+			}),
+			(e) => /not allowed/.test(e.message) && /formvalues\.admin/.test(e.description),
+		);
+	},
+	'passes other API errors through with their reason': async () => {
+		await assert.rejects(
+			run('new', () => {
+				throw apiError('Unknown orgunit');
+			}),
+			(e) => e.httpCode === '400' && e.description === 'Unknown orgunit',
+		);
+	},
+	'keeps the reason in Continue On Fail output': async () => {
+		calls = [];
+		stored = ['old'];
+		api = () => ({ orgunitsOfCreator: ['old'] });
+		const params = {
+			resource: 'formSubmission',
+			operation: 'updateSubmissionOrgunits',
+			formSubmissionId: ID,
+			newOrgunitId: 'new',
+		};
+		const [[item]] = await new Keephub().execute.call({
+			getInputData: () => [{ json: {} }],
+			getNodeParameter: (name) => params[name],
+			getNode: () => node,
+			continueOnFail: () => true,
+		});
+		assert.match(item.json.error, /were not changed/);
+		assert.match(item.json.description, /2\.7 or later/);
 	},
 	'rejects an empty orgunit list before calling the API': async () => {
 		await assert.rejects(run(' , ', save), /At least one Orgunit ID/);

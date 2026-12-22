@@ -325,7 +325,9 @@ Output:
 | 📍 **Update Submission Orgunits**  | Change visibility by orgunit                      |
 | ⏱️ **Calculate Response Duration** | Time from creation to submission                  |
 
-> **Update Submission Orgunits** needs Keephub 2.7 or later and an account with the `formvalues.admin` or `formvalues.system` permission. The operation replaces the full orgunit list and fails if Keephub did not save the change.
+> **Update Submission Orgunits** needs Keephub 2.7 or later and an account with the `formvalues.admin` permission. It replaces the full orgunit list and fails if Keephub did not save the change.
+>
+> Every update makes Keephub send the form's notification emails and call its hook URLs again, also when the orgunits stay the same or the node retries. If the form's hook URL starts this same workflow, add a check so it does not trigger itself. The current answers are sent back with the update, so an edit made at the same moment can be overwritten.
 
 **Example - Find Submissions by Form:**
 
@@ -652,7 +654,7 @@ n8n-nodes-keephub/
 npm run build
 ```
 
-### Verify (lint + build)
+### Verify (lint, build and checks)
 
 ```bash
 npm run test
@@ -663,6 +665,8 @@ npm run test
 ```bash
 npm run lint
 ```
+
+Use this script rather than calling ESLint directly: it skips build output and git worktrees.
 
 ---
 
@@ -788,10 +792,12 @@ npm run lint
 
 ### v1.10.0 (2026-12-22)
 
-- 🐛 **Update Submission Orgunits** works with Keephub 2.7, which refuses the `$set` body the node used to send. It now sends `orgunitsOfCreator` as a plain field. **Requires Keephub 2.7 or later** and the `formvalues.admin` or `formvalues.system` permission
+- 🐛 **Update Submission Orgunits** works with Keephub 2.7, which refuses the `$set` body the node used to send. It now sends `orgunitsOfCreator` as a plain field. **Requires Keephub 2.7 or later** and the `formvalues.admin` permission. Hook URL payloads for these updates now contain `orgunitsOfCreator` instead of `$set.orgunitsOfCreator`, so adjust workflows that read it
 - 🛡️ The same operation now fails when Keephub did not save the new orgunits, instead of always reporting success
 - 🏷️ Renamed the Content operations **Approve Content** and **Reject Content** to **Approve** and **Reject**, following n8n's naming rules. Existing workflows are not affected
-- 🖼️ Added light and dark icon variants
+- 📋 The orgunits can also be given as a list from an expression
+- 🛡️ With **Continue On Fail**, error items now include a `description` with the reason when there is one
+- 🖼️ Registered the icon for both light and dark themes (same artwork)
 - 🔧 Updated `@n8n/node-cli` to 1.7, restored n8n's default ESLint config (strict mode), and moved CI to Node.js 24
 
 ---
