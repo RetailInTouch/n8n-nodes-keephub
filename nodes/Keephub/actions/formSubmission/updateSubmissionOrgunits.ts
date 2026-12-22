@@ -9,6 +9,13 @@ export const description = {
 	description: 'Update the organizational units of a form submission',
 };
 
+function hasSameIds(actual: unknown, expected: string[]): boolean {
+	if (!Array.isArray(actual)) return false;
+	const actualIds = new Set(actual.map(String));
+	const expectedIds = new Set(expected);
+	return actualIds.size === expectedIds.size && [...expectedIds].every((id) => actualIds.has(id));
+}
+
 export async function execute(
 	this: IExecuteFunctions,
 	item: INodeExecutionData,
@@ -41,13 +48,27 @@ export async function execute(
 			? (formSubmission.contentRef as IDataObject)._id
 			: formSubmission.contentRef;
 
-	await apiRequest.call(this, 'PATCH', `/formvalues/${formSubmissionId}`, {
+	// Keephub 2.7+ refuses Mongo operators such as $set in PATCH bodies, so the
+	// field is sent as-is. contentRef and values are required by the API's form validation.
+	const patched = (await apiRequest.call(this, 'PATCH', `/formvalues/${formSubmissionId}`, {
 		contentRef,
 		values: formSubmission.values,
-		$set: {
-			orgunitsOfCreator: orgunitArray,
-		},
-	});
+		orgunitsOfCreator: orgunitArray,
+	})) as IDataObject;
+
+	// Keephub versions before 2.7 answer 200 but silently drop orgunitsOfCreator,
+	// so a successful response alone does not prove the change was saved.
+	const saved = Array.isArray(patched?.orgunitsOfCreator)
+		? patched
+		: ((await apiRequest.call(this, 'GET', `/formvalues/${formSubmissionId}`)) as IDataObject);
+
+	if (!hasSameIds(saved?.orgunitsOfCreator, orgunitArray)) {
+		throw new NodeOperationError(this.getNode(), 'The submission orgunits were not changed', {
+			description:
+				'Keephub accepted the request but kept the previous orgunits. This operation needs Keephub 2.7 or later and an account with the formvalues.admin or formvalues.system permission.',
+			itemIndex: index,
+		});
+	}
 
 	return [
 		{

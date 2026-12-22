@@ -161,14 +161,14 @@ Output:
 
 | Operation                   | Description                                            |
 | --------------------------- | ------------------------------------------------------ |
-| ✅ **Approve Content**      | Approve content that is pending approval               |
+| ✅ **Approve**              | Approve content that is pending approval               |
 | ✨ **Create**               | Create new content (news, forms, manuals, etc.)        |
 | 🗑️ **Delete**               | Remove content                                         |
 | 📁 **Find by Content Pool** | Filter content by pool with optional sorting           |
 | 🏷️ **Find by Group**        | Get content assigned to groups with optional sorting   |
 | 🏢 **Find by Orgunit**      | Retrieve content by organization with optional sorting |
 | 📖 **Get by ID**            | Retrieve specific content                              |
-| ❌ **Reject Content**       | Reject content that is pending approval                |
+| ❌ **Reject**               | Reject content that is pending approval                |
 | ✏️ **Update by ID**         | Modify existing content                                |
 
 **Example - Create Content:**
@@ -324,6 +324,8 @@ Output:
 | 🏢 **Get Submission Orgunits**     | View orgunit hierarchy                            |
 | 📍 **Update Submission Orgunits**  | Change visibility by orgunit                      |
 | ⏱️ **Calculate Response Duration** | Time from creation to submission                  |
+
+> **Update Submission Orgunits** needs Keephub 2.7 or later and an account with the `formvalues.admin` or `formvalues.system` permission. The operation replaces the full orgunit list and fails if Keephub did not save the change.
 
 **Example - Find Submissions by Form:**
 
@@ -779,6 +781,18 @@ npm run lint
 - Optional **Verify Reminder Was Sent** (on by default) reads the template back and returns `lastReminderAt`, so a reminder that did not land shows as `verified: false` instead of silent success
 - 🐛 **Get Task Template Progress** and **Get Task Template Status Counts** now request `?management=true` — without it the API can return `progress` as one entry per orgunit, with the counts nested under `directTaskStatusCount`/`zoiTaskStatusCount`, and every field these operations read came back `undefined`
 - ⚙️ **Get Task Template by ID** gained a **Management View** option — adds `lastReminderAt` and `canEdit`, and returns progress as a single aggregated entry. Off by default, so existing workflows see no change
+
+### v1.9.1 (2026-08-17)
+
+- 🔒 Republished v1.9.0 with npm provenance via a GitHub Actions publish workflow — required by n8n for verified community nodes starting May 1 2026. No functional changes from v1.9.0.
+
+### v1.10.0 (2026-12-22)
+
+- 🐛 **Update Submission Orgunits** works with Keephub 2.7, which refuses the `$set` body the node used to send. It now sends `orgunitsOfCreator` as a plain field. **Requires Keephub 2.7 or later** and the `formvalues.admin` or `formvalues.system` permission
+- 🛡️ The same operation now fails when Keephub did not save the new orgunits, instead of always reporting success
+- 🏷️ Renamed the Content operations **Approve Content** and **Reject Content** to **Approve** and **Reject**, following n8n's naming rules. Existing workflows are not affected
+- 🖼️ Added light and dark icon variants
+- 🔧 Updated `@n8n/node-cli` to 1.7, restored n8n's default ESLint config (strict mode), and moved CI to Node.js 24
 
 ---
 
