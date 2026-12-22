@@ -796,6 +796,7 @@ Use this script rather than calling ESLint directly: it skips build output and g
 - 🛡️ The same operation now fails when Keephub did not save the new orgunits, instead of always reporting success. Its output has a new `verified` field, which is `false` only when the result could not be read back
 - 🏷️ Renamed the Content operations **Approve Content** and **Reject Content** to **Approve** and **Reject**, following n8n's naming rules. Existing workflows are not affected
 - 📋 The orgunits can also be given as a list from an expression
+- ⚠️ Empty values between or after commas (`root0001,,root0067` or `root0001,`) are now rejected instead of skipped, so an empty field in an expression cannot silently remove an orgunit
 - 🛡️ With **Continue On Fail**, the `error` text of a failed item now includes the reason Keephub gave
 - 🖼️ Registered the icon for both light and dark themes (same artwork)
 - 🔧 Updated `@n8n/node-cli` to 1.7, restored n8n's default ESLint config (strict mode), and moved CI to Node.js 24
