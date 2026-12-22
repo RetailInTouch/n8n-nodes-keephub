@@ -18,9 +18,11 @@ const values = [{ ffId: 'a', value: 'yes' }];
 let calls;
 let stored;
 let api;
+let readBackError;
 
 helpers.apiRequest = async function (method, endpoint, body) {
 	calls.push({ method, endpoint, body });
+	if (method === 'GET' && calls.length > 1 && readBackError) throw readBackError;
 	if (method === 'GET') return { contentRef: { _id: FORM }, values, orgunitsOfCreator: stored };
 	return api(body);
 };
@@ -79,6 +81,17 @@ const cases = {
 		});
 		assert.strictEqual(calls.length, 3);
 	},
+	'stays successful but unverified when the read-back fails': async () => {
+		readBackError = new Error('503');
+		try {
+			const [out] = await run('new', () => ({}));
+			assert.strictEqual(out.json.success, true);
+			assert.strictEqual(out.json.verified, false);
+			assert.strictEqual(out.json.verifyError, '503');
+		} finally {
+			readBackError = undefined;
+		}
+	},
 	'throws when the API silently drops the field': async () => {
 		await assert.rejects(
 			run('new', () => ({ orgunitsOfCreator: ['old'] })),
@@ -98,7 +111,7 @@ const cases = {
 		assert.deepStrictEqual(calls[1].body.orgunitsOfCreator, ['root0001', 'root0067', 'test0001']);
 	},
 	'rejects values that are not IDs before calling the API': async () => {
-		for (const bad of [{ id: 'a' }, [{ id: 'a' }], [undefined], [null], ['a', ''], null, undefined, true]) {
+		for (const bad of [{ id: 'a' }, [{ id: 'a' }], [undefined], [null], ['a', ''], null, undefined, true, NaN, Infinity, [NaN], '["a","b"]', '[object Object]', 'a,undefined']) {
 			await assert.rejects(run(bad, save), /only orgunit IDs/, JSON.stringify(bad));
 			assert.strictEqual(calls.length, 0);
 		}
@@ -135,10 +148,8 @@ const cases = {
 			getNode: () => node,
 			continueOnFail: () => true,
 		});
-		assert.match(item.json.error, /were not changed/);
-		assert.match(item.json.message, /2\.7 or later/);
-		// n8n only routes items with exactly these keys to the error output.
-		assert.deepStrictEqual(Object.keys(item.json), ['error', 'message']);
+		assert.match(item.json.error, /were not changed: .*2\.7 or later/);
+		assert.deepStrictEqual(Object.keys(item.json), ['error']);
 	},
 	'rejects an empty orgunit list before calling the API': async () => {
 		await assert.rejects(run(' , ', save), /At least one Orgunit ID/);

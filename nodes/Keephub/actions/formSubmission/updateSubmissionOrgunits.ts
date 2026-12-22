@@ -18,22 +18,27 @@ function hasSameIds(actual: unknown, expected: string[]): boolean {
 
 /**
  * Reads orgunit IDs from comma-separated text or from a list, whose entries may
- * hold comma-separated text too. Returns undefined when any value is not usable
- * as an ID, because a wrong value would replace the submission's real orgunits.
+ * hold comma-separated text too. Returns undefined when any value cannot be an
+ * ID, because a wrong value would replace the submission's real orgunits.
  */
 function parseOrgunitIds(input: unknown): string[] | undefined {
 	const entries = Array.isArray(input) ? input : [input];
-	const isId = (entry: unknown) =>
-		typeof entry === 'number' || (typeof entry === 'string' && entry.trim() !== '');
-
-	if (Array.isArray(input) ? !entries.every(isId) : typeof input !== 'string' && !isId(input)) {
+	if (!entries.every((entry) => typeof entry === 'string' || Number.isInteger(entry))) {
+		return undefined;
+	}
+	if (Array.isArray(input) && entries.some((entry) => String(entry).trim() === '')) {
 		return undefined;
 	}
 
-	return entries
+	const ids = entries
 		.flatMap((entry) => String(entry).split(','))
 		.map((id) => id.trim())
 		.filter((id) => id.length > 0);
+
+	// Catches JSON or object text, and empty fields inside a text expression.
+	const isUsable = (id: string) =>
+		!/[[\]{}"']/.test(id) && !['undefined', 'null', 'NaN'].includes(id);
+	return ids.every(isUsable) ? ids : undefined;
 }
 
 export async function execute(
@@ -103,11 +108,20 @@ export async function execute(
 
 	// Keephub versions before 2.7 answer 200 but silently drop orgunitsOfCreator,
 	// so a successful response alone does not prove the change was saved.
-	const saved = Array.isArray(patched?.orgunitsOfCreator)
-		? patched
-		: ((await apiRequest.call(this, 'GET', `/formvalues/${formSubmissionId}`)) as IDataObject);
+	let savedOrgunits: unknown = patched?.orgunitsOfCreator;
+	let verifyError: string | undefined;
+	if (!Array.isArray(savedOrgunits)) {
+		try {
+			const current = await apiRequest.call(this, 'GET', `/formvalues/${formSubmissionId}`);
+			savedOrgunits = current.orgunitsOfCreator;
+		} catch (error) {
+			// The update was accepted, so a failed read-back must not fail the operation:
+			// a retry would resend the form's emails and hook calls.
+			verifyError = (error as Error).message;
+		}
+	}
 
-	if (!hasSameIds(saved?.orgunitsOfCreator, orgunitArray)) {
+	if (verifyError === undefined && !hasSameIds(savedOrgunits, orgunitArray)) {
 		throw new NodeOperationError(this.getNode(), 'The submission orgunits were not changed', {
 			description:
 				'Keephub accepted the request but kept the previous orgunits. This operation needs Keephub 2.7 or later.',
@@ -121,6 +135,8 @@ export async function execute(
 				success: true,
 				message: 'Updated orgunitsOfCreator',
 				orgunitsOfCreator: orgunitArray,
+				verified: verifyError === undefined,
+				...(verifyError === undefined ? {} : { verifyError }),
 			},
 			pairedItem: { item: index },
 		},
