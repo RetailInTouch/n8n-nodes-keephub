@@ -16,24 +16,49 @@ function hasSameIds(actual: unknown, expected: string[]): boolean {
 	return actualIds.size === expectedIds.size && [...expectedIds].every((id) => actualIds.has(id));
 }
 
+/**
+ * Reads orgunit IDs from comma-separated text or from a list, whose entries may
+ * hold comma-separated text too. Returns undefined when any value is not usable
+ * as an ID, because a wrong value would replace the submission's real orgunits.
+ */
+function parseOrgunitIds(input: unknown): string[] | undefined {
+	const entries = Array.isArray(input) ? input : [input];
+	const isId = (entry: unknown) =>
+		typeof entry === 'number' || (typeof entry === 'string' && entry.trim() !== '');
+
+	if (Array.isArray(input) ? !entries.every(isId) : typeof input !== 'string' && !isId(input)) {
+		return undefined;
+	}
+
+	return entries
+		.flatMap((entry) => String(entry).split(','))
+		.map((id) => id.trim())
+		.filter((id) => id.length > 0);
+}
+
 export async function execute(
 	this: IExecuteFunctions,
 	item: INodeExecutionData,
 	index: number,
 ): Promise<INodeExecutionData[]> {
 	const formSubmissionId = this.getNodeParameter('formSubmissionId', index) as string;
-	const newOrgunitIds = this.getNodeParameter('newOrgunitId', index) as
-		| string
-		| string[];
+	const newOrgunitIds = this.getNodeParameter('newOrgunitId', index);
 
 	validateMongoId.call(this, formSubmissionId, 'Form Submission ID', index);
 
-	// An expression can also return a list of IDs instead of comma-separated text.
-	const orgunitArray = (
-		Array.isArray(newOrgunitIds) ? newOrgunitIds : String(newOrgunitIds ?? '').split(',')
-	)
-		.map((id) => String(id).trim())
-		.filter((id) => id.length > 0);
+	const orgunitArray = parseOrgunitIds(newOrgunitIds);
+
+	if (!orgunitArray) {
+		throw new NodeOperationError(
+			this.getNode(),
+			"'New Orgunit ID(s)' must contain only orgunit IDs",
+			{
+				description:
+					'Use comma-separated IDs, or an expression that returns a list of IDs. Objects and empty list entries are not accepted.',
+				itemIndex: index,
+			},
+		);
+	}
 
 	if (orgunitArray.length === 0) {
 		throw new NodeOperationError(this.getNode(), 'At least one Orgunit ID must be provided', {

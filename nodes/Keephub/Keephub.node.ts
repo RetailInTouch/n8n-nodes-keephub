@@ -169,11 +169,13 @@ export class Keephub implements INodeType {
 				returnData.push(...result);
 			} catch (error) {
 				if (this.continueOnFail()) {
-					const description = (error as NodeOperationError).description;
+					// n8n sends an item to the error output only when its json is exactly
+					// { error } or { error, message }, so no other keys may be added here.
+					const reason = (error as NodeOperationError).description;
 					returnData.push({
 						json: {
 							error: error instanceof Error ? error.message : 'Unknown error',
-							...(description ? { description } : {}),
+							...(reason ? { message: reason } : {}),
 						},
 						pairedItem: { item: i },
 					});

@@ -36,7 +36,7 @@ jobs:
       
       - name: Upload to S3
         run: |
-          aws s3 cp n8n-custom-node.tar.gz s3://${{ secrets.AWS_S3_BUCKET }}/n8n/n8n-custom-node.tar.gz --acl public-read
+          aws s3 cp n8n-custom-node.tar.gz s3://${{ secrets.AWS_S3_BUCKET }}/n8n/${{ inputs.environment == 'production' && 'n8n-custom-node' || 'staging/n8n-custom-node' }}.tar.gz --acl public-read
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

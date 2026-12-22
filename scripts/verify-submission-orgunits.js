@@ -93,6 +93,16 @@ const cases = {
 		await run(['root0001', ' root0067 '], save);
 		assert.deepStrictEqual(calls[1].body.orgunitsOfCreator, ['root0001', 'root0067']);
 	},
+	'splits comma-separated text inside a list': async () => {
+		await run(['root0001, root0067', 'test0001'], save);
+		assert.deepStrictEqual(calls[1].body.orgunitsOfCreator, ['root0001', 'root0067', 'test0001']);
+	},
+	'rejects values that are not IDs before calling the API': async () => {
+		for (const bad of [{ id: 'a' }, [{ id: 'a' }], [undefined], [null], ['a', ''], null, undefined, true]) {
+			await assert.rejects(run(bad, save), /only orgunit IDs/, JSON.stringify(bad));
+			assert.strictEqual(calls.length, 0);
+		}
+	},
 	'explains a missing permission': async () => {
 		await assert.rejects(
 			run('new', () => {
@@ -126,7 +136,9 @@ const cases = {
 			continueOnFail: () => true,
 		});
 		assert.match(item.json.error, /were not changed/);
-		assert.match(item.json.description, /2\.7 or later/);
+		assert.match(item.json.message, /2\.7 or later/);
+		// n8n only routes items with exactly these keys to the error output.
+		assert.deepStrictEqual(Object.keys(item.json), ['error', 'message']);
 	},
 	'rejects an empty orgunit list before calling the API': async () => {
 		await assert.rejects(run(' , ', save), /At least one Orgunit ID/);
