@@ -26,17 +26,14 @@ function parseOrgunitIds(input: unknown): string[] | undefined {
 	if (!entries.every((entry) => typeof entry === 'string' || Number.isInteger(entry))) {
 		return undefined;
 	}
-	if (Array.isArray(input) && entries.some((entry) => String(entry).trim() === '')) {
-		return undefined;
-	}
 
-	const ids = entries
-		.flatMap((entry) => String(entry).split(','))
-		.map((id) => id.trim())
-		.filter((id) => id.length > 0);
+	const ids = entries.flatMap((entry) => String(entry).split(',')).map((id) => id.trim());
+	if (ids.every((id) => id === '')) return [];
 
-	// Catches JSON or object text, and empty fields inside a text expression.
+	// Catches JSON or object text, and fields that were empty in an expression:
+	// n8n renders those as '', so skipping them would silently drop an orgunit.
 	const isUsable = (id: string) =>
+		id !== '' &&
 		!/[[\]{}"']/.test(id) && !['undefined', 'null', 'NaN'].includes(id);
 	return ids.every(isUsable) ? ids : undefined;
 }
@@ -59,7 +56,7 @@ export async function execute(
 			"'New Orgunit ID(s)' must contain only orgunit IDs",
 			{
 				description:
-					'Use comma-separated IDs, or an expression that returns a list of IDs. Objects and empty list entries are not accepted.',
+					'Use comma-separated IDs, or an expression that returns a list of IDs. Objects and empty values, such as two commas in a row, are not accepted.',
 				itemIndex: index,
 			},
 		);

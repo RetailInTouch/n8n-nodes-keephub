@@ -111,7 +111,7 @@ const cases = {
 		assert.deepStrictEqual(calls[1].body.orgunitsOfCreator, ['root0001', 'root0067', 'test0001']);
 	},
 	'rejects values that are not IDs before calling the API': async () => {
-		for (const bad of [{ id: 'a' }, [{ id: 'a' }], [undefined], [null], ['a', ''], null, undefined, true, NaN, Infinity, [NaN], '["a","b"]', '[object Object]', 'a,undefined']) {
+		for (const bad of [{ id: 'a' }, [{ id: 'a' }], [undefined], [null], ['a', ''], null, undefined, true, NaN, Infinity, [NaN], '["a","b"]', '[object Object]', 'a,undefined', 'a,,c', 'a,']) {
 			await assert.rejects(run(bad, save), /only orgunit IDs/, JSON.stringify(bad));
 			assert.strictEqual(calls.length, 0);
 		}
@@ -152,8 +152,10 @@ const cases = {
 		assert.deepStrictEqual(Object.keys(item.json), ['error']);
 	},
 	'rejects an empty orgunit list before calling the API': async () => {
-		await assert.rejects(run(' , ', save), /At least one Orgunit ID/);
-		assert.strictEqual(calls.length, 0);
+		for (const empty of ['', ' , ', [], ['']]) {
+			await assert.rejects(run(empty, save), /At least one Orgunit ID/);
+			assert.strictEqual(calls.length, 0);
+		}
 	},
 };
 

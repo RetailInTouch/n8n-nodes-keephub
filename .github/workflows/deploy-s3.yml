@@ -15,6 +15,9 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      # Staging has its own key so it cannot overwrite the production build.
+      S3_KEY: n8n/${{ inputs.environment == 'production' && 'n8n-custom-node' || 'staging/n8n-custom-node' }}.tar.gz
     
     steps:
       - name: Checkout
@@ -36,7 +39,7 @@ jobs:
       
       - name: Upload to S3
         run: |
-          aws s3 cp n8n-custom-node.tar.gz s3://${{ secrets.AWS_S3_BUCKET }}/n8n/${{ inputs.environment == 'production' && 'n8n-custom-node' || 'staging/n8n-custom-node' }}.tar.gz --acl public-read
+          aws s3 cp n8n-custom-node.tar.gz s3://${{ secrets.AWS_S3_BUCKET }}/$S3_KEY --acl public-read
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -45,6 +48,6 @@ jobs:
       - name: 📢 Notify Deployment
         run: |
           echo "✅ Deployed to ${{ inputs.environment }}"
-          echo "📦 Package: n8n-custom-node.tar.gz"
+          echo "📦 S3 key: $S3_KEY (the n8n pod must download this key)"
           echo "🔗 S3 Bucket: ${{ secrets.AWS_S3_BUCKET }}"
           echo "⚠️ Remember to restart your n8n pod!"
