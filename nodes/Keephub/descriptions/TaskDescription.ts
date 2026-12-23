@@ -9,7 +9,7 @@ export const taskFields: INodeProperties[] = [
 		displayOptions: { show: { resource: ['task'] } },
 		options: [
 			{
-				name: 'Approve Task',
+				name: 'Approve',
 				value: 'approveTask',
 				description: 'Approve a pending task',
 				action: 'Approve a task',
@@ -27,7 +27,7 @@ export const taskFields: INodeProperties[] = [
 				action: 'Delete a task template',
 			},
 			{
-				name: 'Get Task',
+				name: 'Get',
 				value: 'getTaskInstance',
 				description: 'Fetch a task instance by its ID',
 				action: 'Get a task by ID',
@@ -63,7 +63,7 @@ export const taskFields: INodeProperties[] = [
 				action: 'Get task templates by orgunit',
 			},
 			{
-				name: 'Reject Task',
+				name: 'Reject',
 				value: 'rejectTask',
 				description: 'Reject a pending task with a reason',
 				action: 'Reject a task',
