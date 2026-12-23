@@ -1,5 +1,10 @@
 ## 📝 Version History
 
+### v1.10.1 (2026-12-23)
+
+- 🏷️ Renamed the Task operations **Approve Task**, **Get Task** and **Reject Task** to **Approve**, **Get** and **Reject**, following n8n's naming rules. Existing workflows are not affected
+- 🔧 Removed the unsupported `subcategories` field from the node's codex file
+
 ### v1.10.0 (2026-12-22)
 
 - 🐛 **Update Submission Orgunits** works with Keephub 2.7, which refuses the `$set` body the node used to send. It now sends `orgunitsOfCreator` as a plain field. **Requires Keephub 2.7 or later** and the `formvalues.admin` permission. Hook URL payloads for these updates now contain `orgunitsOfCreator` instead of `$set.orgunitsOfCreator`, so adjust workflows that read it

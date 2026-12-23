@@ -222,16 +222,16 @@ Output:
 
 | Operation                                  | Description                                                            |
 | ------------------------------------------ | ---------------------------------------------------------------------- |
-| ✅ **Approve Task**                     | Approve a pending task, with an optional comment              |
+| ✅ **Approve**                          | Approve a pending task, with an optional comment              |
 | ➕ **Create Task Template**              | Create a new task template                                             |
 | 🗑️ **Delete Task Template**              | Remove a task template                                                 |
-| 📋 **Get Task**                          | Fetch a task instance by its ID                                        |
+| 📋 **Get**                               | Fetch a task instance by its ID                                        |
 | 📋 **Get Task Template by ID**           | Retrieve a task template by its own ID                                 |
 | 🔍 **Get Task Template by Task**         | Fetch the template a specific task instance was created from           |
 | 🔍 **Get Task Templates by Orgunit**     | Fetch task templates by organization unit with filtering & pagination  |
 | 📊 **Get Task Template Progress**        | Check task template progress                                           |
 | 📈 **Get Task Template Status Counts**   | View task template completion statistics                               |
-| ❌ **Reject Task**                      | Reject a pending task with a required reason                           |
+| ❌ **Reject**                           | Reject a pending task with a required reason                           |
 | 🔔 **Send Task Reminder**                | Remind everyone who still has the task template open                   |
 
 **Example - Create Task with JSON Body:**
@@ -800,6 +800,11 @@ Use this script rather than calling ESLint directly: it skips build output and g
 - 🛡️ With **Continue On Fail**, the `error` text of a failed item now includes the reason Keephub gave
 - 🖼️ Registered the icon for both light and dark themes (same artwork)
 - 🔧 Updated `@n8n/node-cli` to 1.7, restored n8n's default ESLint config (strict mode), and moved CI to Node.js 24
+
+### v1.10.1 (2026-12-23)
+
+- 🏷️ Renamed the Task operations **Approve Task**, **Get Task** and **Reject Task** to **Approve**, **Get** and **Reject**, following n8n's naming rules. Existing workflows are not affected
+- 🔧 Removed the unsupported `subcategories` field from the node's codex file
 
 ---
 

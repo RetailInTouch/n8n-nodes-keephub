@@ -3,10 +3,6 @@
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Communication", "Productivity"],
-	"subcategories": {
-		"Communication": ["Employee Engagement"],
-		"Productivity": ["Task Management", "Files"]
-	},
 	"alias": [
 		"keephub",
 		"employee",
