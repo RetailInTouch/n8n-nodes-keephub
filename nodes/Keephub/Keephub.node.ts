@@ -23,7 +23,7 @@ export class Keephub implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Keephub',
 		name: 'keephub',
-		icon: 'file:Keephub.svg',
+		icon: { light: 'file:Keephub.svg', dark: 'file:Keephub.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -169,8 +169,12 @@ export class Keephub implements INodeType {
 				returnData.push(...result);
 			} catch (error) {
 				if (this.continueOnFail()) {
+					// The reason goes into `error` itself: n8n merges this json over the input item
+					// on the error output, so an extra key could overwrite the user's own data.
+					const reason = (error as NodeOperationError).description;
+					const message = error instanceof Error ? error.message : 'Unknown error';
 					returnData.push({
-						json: { error: error instanceof Error ? error.message : 'Unknown error' },
+						json: { error: reason && reason !== message ? `${message}: ${reason}` : message },
 						pairedItem: { item: i },
 					});
 					continue;

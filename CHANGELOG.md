@@ -1,5 +1,16 @@
 ## 📝 Version History
 
+### v1.10.0 (2026-12-22)
+
+- 🐛 **Update Submission Orgunits** works with Keephub 2.7, which refuses the `$set` body the node used to send. It now sends `orgunitsOfCreator` as a plain field. **Requires Keephub 2.7 or later** and the `formvalues.admin` permission. Hook URL payloads for these updates now contain `orgunitsOfCreator` instead of `$set.orgunitsOfCreator`, so adjust workflows that read it
+- 🛡️ The same operation now fails when Keephub did not save the new orgunits, instead of always reporting success. Its output has a new `verified` field, which is `false` only when the result could not be read back
+- 🏷️ Renamed the Content operations **Approve Content** and **Reject Content** to **Approve** and **Reject**, following n8n's naming rules. Existing workflows are not affected
+- 📋 The orgunits can also be given as a list from an expression
+- ⚠️ Empty values between or after commas (`root0001,,root0067` or `root0001,`) are now rejected instead of skipped, so an empty field in an expression cannot silently remove an orgunit
+- 🛡️ With **Continue On Fail**, the `error` text of a failed item now includes the reason Keephub gave
+- 🖼️ Registered the icon for both light and dark themes (same artwork)
+- 🔧 Updated `@n8n/node-cli` to 1.7, restored n8n's default ESLint config (strict mode), and moved CI to Node.js 24
+
 ### v1.9.1 (2026-08-17)
 
 - 🔒 Republished v1.9.0 with npm provenance via a GitHub Actions publish workflow — required by n8n for verified community nodes starting May 1 2026. No functional changes from v1.9.0.

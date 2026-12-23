@@ -9,7 +9,7 @@ export class KeephubBearerApi implements ICredentialType {
 	name = 'keephubBearerApi';
 	displayName = 'Keephub Bearer API';
 	documentationUrl = 'https://dev.api.keephub.io/api-docs/';
-	icon = 'file:Keephub.svg' as const;
+	icon = { light: 'file:Keephub.svg', dark: 'file:Keephub.dark.svg' } as const;
 
 	properties: INodeProperties[] = [
 		{

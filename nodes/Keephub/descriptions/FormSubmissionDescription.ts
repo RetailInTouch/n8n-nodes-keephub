@@ -78,7 +78,7 @@ export const formSubmissionFields: INodeProperties[] = [
 		},
 		default: '',
 		placeholder: 'root0001, test0001, root0067',
-		description: 'Orgunit ID(s) to assign (comma-separated for multiple)',
+		description: 'Orgunit ID(s) to assign, comma-separated or as a list from an expression. Replaces all current orgunits.',
 		required: true,
 	},
 	{

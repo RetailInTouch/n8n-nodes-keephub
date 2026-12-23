@@ -9,7 +9,7 @@ export const contentFields: INodeProperties[] = [
 		displayOptions: { show: { resource: ['content'] } },
 		options: [
 			{
-				name: 'Approve Content',
+				name: 'Approve',
 				value: 'approveContent',
 				description: 'Approve content pending approval',
 				action: 'Approve content',
@@ -51,7 +51,7 @@ export const contentFields: INodeProperties[] = [
 				action: 'Get content by ID',
 			},
 			{
-				name: 'Reject Content',
+				name: 'Reject',
 				value: 'rejectContent',
 				description: 'Reject content pending approval',
 				action: 'Reject content',
